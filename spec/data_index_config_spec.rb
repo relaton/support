@@ -68,12 +68,13 @@ RSpec.describe DataIndexConfig do
   describe "configs.yml data" do
     it "covers exactly the expected repos with no duplicates" do
       repos = config.repos.map { |e| e["repo"] }
-      expect(repos.size).to eq(35) # 32nd: relaton-data-omg; 33rd: relaton-data-sae; 34th: relaton-data-eu; 35th: relaton-data-wmo
-      expect(repos.uniq.size).to eq(35)
+      expect(repos.size).to eq(36) # 32nd: relaton-data-omg; 33rd: relaton-data-sae; 34th: relaton-data-eu; 35th: relaton-data-wmo; 36th: relaton-data-evs
+      expect(repos.uniq.size).to eq(36)
       expect(repos).to include("iso", "ieee", "jis", "adobe", "easc", "gost", "jcgm", "oiml", "iala")
       expect(repos).to include("ids", "oasis", "w3c") # already-live, folded in
       expect(repos).to include("sae") # SAE Crossref deposits, crawled by the relaton SAE flavor
       expect(repos).to include("eu") # EU legal acts from CELLAR, crawled by the relaton EU flavor
+      expect(repos).to include("evs") # Estonian standards and adoptions, crawled by the relaton EVS flavor
       # Both ITU rows: `itu` is the combined ITU-R + ITU-T corpus, `itu-r` the
       # ITU-R-only repo the relaton gem still consumes. Neither is a typo for
       # the other, and dropping either silently 404s a site.
