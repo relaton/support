@@ -68,8 +68,8 @@ RSpec.describe DataIndexConfig do
   describe "configs.yml data" do
     it "covers exactly the expected repos with no duplicates" do
       repos = config.repos.map { |e| e["repo"] }
-      expect(repos.size).to eq(36) # 32nd: relaton-data-omg; 33rd: relaton-data-sae; 34th: relaton-data-eu; 35th: relaton-data-wmo; 36th: relaton-data-evs
-      expect(repos.uniq.size).to eq(36)
+      expect(repos.size).to eq(37) # 32nd: relaton-data-omg; 33rd: relaton-data-sae; 34th: relaton-data-eu; 35th: relaton-data-wmo; 36th: relaton-data-evs; 37th: relaton-data-bsi
+      expect(repos.uniq.size).to eq(37)
       expect(repos).to include("iso", "ieee", "jis", "adobe", "easc", "gost", "jcgm", "oiml", "iala")
       expect(repos).to include("ids", "oasis", "w3c") # already-live, folded in
       expect(repos).to include("sae") # SAE Crossref deposits, crawled by the relaton SAE flavor
