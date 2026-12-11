@@ -151,8 +151,8 @@ repos:
   - { repo: ogc,          display: OGC,           branch: v2,    pubid_flavor: ogc }
   - { repo: oiml,         display: OIML,          branch: main,  pubid_flavor: oiml }
   - { repo: plateau,      display: PLATEAU,       branch: v2,    pubid_flavor: plateau }
-  - { repo: rfcs,         display: RFC,           branch: v2,    pubid_flavor: ietf }
-  - { repo: rfcsubseries, display: RFC Subseries, branch: v2,    pubid_flavor: ietf }
+  - { repo: rfcs,         display: RFC,           branch: v2,    pubid_flavor: ietf, ingest: false }  # superseded by the ietf unified dataset: both claim the same global keys, and the later upsert rewrites the loser's rows to ietf (relaton-api-js#235, 2026-12-11)
+  - { repo: rfcsubseries, display: RFC Subseries, branch: v2,    pubid_flavor: ietf, ingest: false }  # superseded by the ietf unified dataset: both claim the same global keys, and the later upsert rewrites the loser's rows to ietf (relaton-api-js#235, 2026-12-11)
   - { repo: sae,          display: SAE,           branch: main,  pubid_flavor: sae }
   - { repo: xsf,          display: XSF,           branch: v2,    pubid_flavor: xsf }
   - { repo: wmo,          display: WMO,           branch: main,  pubid_flavor: wmo }
@@ -167,6 +167,7 @@ repos:
     display: Internet-Drafts
     branch: v2
     pubid_flavor: ietf
+    ingest: false  # superseded by the ietf unified dataset: both claim the same global keys, and the later upsert rewrites the loser's rows to ietf (relaton-api-js#235, 2026-12-11)
     favicon: 'https://www.ietf.org/static/img/ietf-logo.dc9646b3c716.svg'
     description: 'Bibliographic data information for Internet-Drafts in Relaton format'
   - repo: oasis
