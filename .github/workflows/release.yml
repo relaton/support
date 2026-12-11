@@ -4,11 +4,11 @@ on:
   workflow_call:
     inputs:
       next_version:
+        type: string
         description: |
           Next release version. Possible values: x.y.z, major, minor, patch (or pre|rc|etc).
           Also, you can pass 'skip' to skip 'git tag' and do 'gem push' for the current version
         required: true
-        default: 'skip'
     secrets:
       rubygems-api-key:
         required: true
