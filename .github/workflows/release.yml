@@ -11,7 +11,7 @@ on:
         required: true
     secrets:
       rubygems-api-key:
-        required: true
+        required: false
   workflow_dispatch:
     inputs:
       next_version:
