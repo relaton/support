@@ -30,7 +30,8 @@ RSpec.describe "crawler workflow: per-release manifest" do
       env = {
         "RELEASE_YAML" => "index-v2.yaml",
         "RELEASE_ZIP" => "index-v2.zip",
-        "GITHUB_SHA" => "abc123",
+        "GITHUB_SHA" => "e7e47000",
+        "SOURCE_REVISION" => "abc123",
         "GITHUB_RUN_ID" => "77",
         "GITHUB_REPOSITORY" => "relaton/relaton-data-spec",
       }

@@ -3,7 +3,11 @@ name: crawler
 # Crawls of one dataset are exclusive: two runs racing the same repo push
 # from different bases and the second push dies non-fast-forward (seen live
 # when a manual canary raced the daily schedule). Queue instead of cancel —
-# a crawl that waited is still a valid incremental run.
+# a crawl that waited is still a valid incremental run, but only because the
+# checkout reads `github.ref` when the job starts. A bare checkout reads
+# `github.sha`, which GitHub fixes when the event fires: a queued run then
+# crawls on the commit from before the first crawl pushed, and its push fails
+# (relaton-data-w3c run 49073013768).
 concurrency:
   group: crawler-${{ github.repository }}
   cancel-in-progress: false
@@ -47,6 +51,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      # The fetch command can commit by itself, so later steps cannot read
+      # the crawl base from HEAD. GITHUB_SHA is the event commit, not the
+      # commit the queued crawl read.
+      - run: echo "SOURCE_REVISION=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - run: |
           while read line
@@ -118,7 +129,7 @@ jobs:
             "workflow" => ENV.fetch("GITHUB_WORKFLOW", ""),
             "run_id" => ENV.fetch("GITHUB_RUN_ID", ""),
             "run_attempt" => ENV.fetch("GITHUB_RUN_ATTEMPT", ""),
-            "source_revision" => ENV.fetch("GITHUB_SHA", ""),
+            "source_revision" => ENV.fetch("SOURCE_REVISION", ""),
             "crawler" => ENV.fetch("CRAWLER_COMMAND", ""),
             "crawled_at" => now,
           ) + "\n")
@@ -227,7 +238,7 @@ jobs:
             "bytes" => File.size(zip),
             "count" => Array(rows).size,
             "generated" => Time.now.utc.iso8601,
-            "source_revision" => ENV.fetch("GITHUB_SHA", ""),
+            "source_revision" => ENV.fetch("SOURCE_REVISION", ""),
             "run_id" => ENV.fetch("GITHUB_RUN_ID", ""),
             "repository" => ENV.fetch("GITHUB_REPOSITORY", ""),
           ) + "\n")
@@ -242,4 +253,19 @@ jobs:
           git config user.name github-actions
           git config user.email github-actions@github.com
 
-          git diff --staged --quiet || (git commit -m 'update documents' && git push)
+          if git diff --staged --quiet; then
+            echo "Nothing staged. Skip push"
+            exit 0
+          fi
+          git commit -m 'update documents'
+
+          # Only a push by hand can move the branch: the concurrency group
+          # keeps other crawls out. Two crawls write the same files, so a
+          # rebase or a merge gives conflicts. Stop instead.
+          git fetch --quiet origin "$GITHUB_REF"
+          if ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo "::error::${GITHUB_REF} moved during the crawl. The crawl commit is not pushed. Run the crawl again."
+            exit 1
+          fi
+
+          git push origin "HEAD:${GITHUB_REF}"
