@@ -970,6 +970,18 @@ groups:
     - claude-container
     - relaton-api-js
     - relaton-data-sdo
+    # discovered 2026-12 (relaton/support#102): self-managed CI - a TypeScript
+    # release pipeline; a custom rake.yml with the contract job and a custom
+    # release.yml with a publish leg; a gem that validates its own suite and is
+    # not published
+    - relaton-ts
+    - relaton-api-ruby
+    - iso-690-test-suite
+    # a citation corpus with no workflows; a README-only placeholder (the OIML
+    # flavor ships in the relaton gem); the organization profile
+    - citation-testsuite
+    - relaton-oiml
+    - .github
     # python
     - relaton-py
     - relaton-bib-py
