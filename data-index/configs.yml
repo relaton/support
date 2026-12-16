@@ -42,6 +42,10 @@
 #                  raw.githubusercontent; every repo here commits its own data/,
 #                  and the copy counts against the 1 GB Pages cap, so no row sets
 #                  this either.
+#   ingest       - default true. `false` removes the row from the full sweep of
+#                  relaton-api-js .github/workflows/ingest.yml (job `matrix`).
+#                  Set it on a repo that a combined dataset supersedes: both
+#                  claim the same keys, and the wave that runs last owns them.
 #
 # Favicon convention: prefer the SDO's own icon where there is a stable URL for
 # one; leave `favicon` unset to inherit defaults.favicon (relaton.org). Adding
@@ -106,11 +110,12 @@ repos:
   - { repo: ieee,         display: IEEE,          branch: v2,    pubid_flavor: ieee }
   - { repo: iho,          display: IHO,           branch: v2,    pubid_flavor: iho }
   - { repo: iso,          display: ISO,           branch: v2,    pubid_flavor: iso }
-  - { repo: itu-r,        display: ITU-R,         branch: v2,    pubid_flavor: itu }
+  - { repo: itu-r,        display: ITU-R,         branch: v2,    pubid_flavor: itu, ingest: false }  # superseded by the itu combined dataset: both claim the same ITU-R keys, and the wave that runs last takes the rows (relaton-api-js#257 work, 2026-12-15)
   # The combined ITU-R + ITU-T corpus (one flat data/ folder, split by filename
   # prefix), which supersedes relaton-data-itu-r as a dataset. Both keep a row
-  # for now: the relaton gem still consumes -itu-r, so retiring that site is a
-  # separate consumer migration. Spelt out rather than one-lined because the
+  # for now: the relaton gem reads only relaton-data-itu, but the legacy
+  # relaton-itu gem still reads -itu-r, so retiring that site is a separate
+  # consumer migration. Spelt out rather than one-lined because the
   # description has to say "both sectors" — otherwise the two ITU sites read
   # identically.
   - repo: itu

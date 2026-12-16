@@ -75,9 +75,6 @@ RSpec.describe DataIndexConfig do
       expect(repos).to include("sae") # SAE Crossref deposits, crawled by the relaton SAE flavor
       expect(repos).to include("eu") # EU legal acts from CELLAR, crawled by the relaton EU flavor
       expect(repos).to include("evs") # Estonian standards and adoptions, crawled by the relaton EVS flavor
-      # Both ITU rows: `itu` is the combined ITU-R + ITU-T corpus, `itu-r` the
-      # ITU-R-only repo the relaton gem still consumes. Neither is a typo for
-      # the other, and dropping either silently 404s a site.
       expect(repos).to include("itu", "itu-r")
       # ietf was the one repo Cimas synced deploy.yml into with no row here. It
       # publishes an index since migrating to Relaton::Ietf::DataFetcher, so the
@@ -125,6 +122,14 @@ RSpec.describe DataIndexConfig do
       expect(flavors.fetch("rfcs")).to eq("ietf")
       expect(flavors.fetch("rfcsubseries")).to eq("ietf")
       expect(flavors.fetch("ids")).to eq("ietf")
+    end
+
+    it "keeps superseded repos out of the relaton-api-js ingest sweep, so their successors own the shared keys" do
+      swept = config.repos.select { |e| e.fetch("ingest", true) }.map { |e| e["repo"] }
+
+      expect(swept).not_to include("itu-r", "rfcs", "rfcsubseries", "ids")
+      expect(swept).to include("itu", "ietf")
+      expect(swept.size).to eq(33)
     end
 
     it "keeps every other row's flavor equal to its slug" do
