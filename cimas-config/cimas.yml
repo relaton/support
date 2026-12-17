@@ -596,6 +596,15 @@ repositories:
       .github/workflows/crawler.yml: gh-actions/data/crawler.yml
       .github/workflows/deploy.yml: gh-actions/data/deploy.yml
       .github/workflows/keep-alive.yml: gh-actions/master/keep-alive.yml
+  relaton-data-niso:
+    remote: ssh://git@github.com/relaton/relaton-data-niso
+    branch: v2
+    files:
+      .github/workflows/check-index.yml: gh-actions/data/check-index.yml
+      .github/workflows/check_data.yml: gh-actions/data/check_data.yml
+      .github/workflows/crawler.yml: gh-actions/data/crawler.yml
+      .github/workflows/deploy.yml: gh-actions/data/deploy.yml
+      .github/workflows/keep-alive.yml: gh-actions/master/keep-alive.yml
   # crawler.yml is the EU-only template, which adds a `full` checkbox.
   # deploy.yml and check-index.yml run `relaton index --pubid-flavor eu` from
   # relaton@main (relaton/relaton#589) and read the data-index/configs.yml `eu` row.
@@ -936,6 +945,7 @@ groups:
     - relaton-data-omg
     - relaton-data-iala
     - relaton-data-sae
+    - relaton-data-niso
     - relaton-data-eu
     - relaton-data-evs
     - relaton-data-bsi
