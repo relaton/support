@@ -992,6 +992,20 @@ groups:
     - citation-testsuite
     - relaton-oiml
     - .github
+    # discovered 2026-12 (relaton/support#121): self-managed CI - three Cloudflare
+    # Workers deployed by wrangler-action; the Metanorma specs site; the plugin
+    # and org-gatherer test workflows; two research/static repos with no
+    # workflows; the ANSI data repo is a README-only placeholder until its data
+    # leg lands (relaton#45, relaton#837)
+    - relaton-mcp
+    - relaton-events
+    - relaton-dumps
+    - agent-plugins
+    - org-gatherers
+    - org-units-research
+    - uid-resolver
+    - relaton-data-ansi
+    - docs
     # python
     - relaton-py
     - relaton-bib-py
