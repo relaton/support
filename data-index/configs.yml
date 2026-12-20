@@ -160,6 +160,7 @@ repos:
   - { repo: rfcsubseries, display: RFC Subseries, branch: v2,    pubid_flavor: ietf, ingest: false }  # superseded by the ietf unified dataset: both claim the same global keys, and the later upsert rewrites the loser's rows to ietf (relaton-api-js#235, 2026-12-11)
   - { repo: sae,          display: SAE,           branch: main,  pubid_flavor: sae }
   - { repo: niso,         display: NISO,          branch: v2,    pubid_flavor: niso }
+  - { repo: nema,         display: NEMA,          branch: main,  pubid_flavor: nema }
   - { repo: xsf,          display: XSF,           branch: v2,    pubid_flavor: xsf }
   - { repo: wmo,          display: WMO,           branch: main,  pubid_flavor: wmo }
   - { repo: evs,          display: EVS,           branch: main,  pubid_flavor: evs }
