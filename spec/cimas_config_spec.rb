@@ -19,7 +19,7 @@ RSpec.describe CimasConfig do
 
   describe ".load" do
     it "reads every repositories: entry of the shipped cimas.yml" do
-      expect(config.names.size).to eq(112) # 106th: relaton-data-wmo; 107th: relaton-data-evs; 108th: relaton-data-bsi; 109th: relaton-data-niso; 110th: relaton-data-nema; 111th: relaton-data-gb; 112th: relaton-data-bsh
+      expect(config.names.size).to eq(113) # 106th: relaton-data-wmo; 107th: relaton-data-evs; 108th: relaton-data-bsi; 109th: relaton-data-niso; 110th: relaton-data-nema; 111th: relaton-data-gb; 112th: relaton-data-bsh; 113th: relaton-data-cen
     end
 
     it "reads no duplicate name" do
