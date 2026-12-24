@@ -68,8 +68,8 @@ RSpec.describe DataIndexConfig do
   describe "configs.yml data" do
     it "covers exactly the expected repos with no duplicates" do
       repos = config.repos.map { |e| e["repo"] }
-      expect(repos.size).to eq(41) # 32nd: relaton-data-omg; 33rd: relaton-data-sae; 34th: relaton-data-eu; 35th: relaton-data-wmo; 36th: relaton-data-evs; 37th: relaton-data-bsi; 38th: relaton-data-niso; 39th: relaton-data-nema; 40th: relaton-data-gb; 41st: relaton-data-bsh
-      expect(repos.uniq.size).to eq(41)
+      expect(repos.size).to eq(42) # 32nd: relaton-data-omg; 33rd: relaton-data-sae; 34th: relaton-data-eu; 35th: relaton-data-wmo; 36th: relaton-data-evs; 37th: relaton-data-bsi; 38th: relaton-data-niso; 39th: relaton-data-nema; 40th: relaton-data-gb; 41st: relaton-data-bsh; 42nd: relaton-data-cen
+      expect(repos.uniq.size).to eq(42)
       expect(repos).to include("iso", "ieee", "jis", "adobe", "easc", "gost", "jcgm", "oiml", "iala")
       expect(repos).to include("ids", "oasis", "w3c") # already-live, folded in
       expect(repos).to include("sae") # SAE Crossref deposits, crawled by the relaton SAE flavor
@@ -77,6 +77,7 @@ RSpec.describe DataIndexConfig do
       expect(repos).to include("nema") # NEMA Standards Store, crawled by the relaton NEMA flavor
       expect(repos).to include("gb") # Chinese national standards (GB/GB/T/GB/Z), crawled by the relaton GB flavor
       expect(repos).to include("bsh") # BSH nautical publications, crawled by the relaton BSH flavor
+      expect(repos).to include("cen") # CEN/CENELEC portal, crawled by the relaton CEN flavor
       expect(repos).to include("eu") # EU legal acts from CELLAR, crawled by the relaton EU flavor
       expect(repos).to include("evs") # Estonian standards and adoptions, crawled by the relaton EVS flavor
       expect(repos).to include("itu", "itu-r")
@@ -116,16 +117,17 @@ RSpec.describe DataIndexConfig do
                                                "these rows carry no pubid_flavor"
     end
 
-    # The flavor names the relaton/pubid namespace, not the repo. Four repos
+    # The flavor names the relaton/pubid namespace, not the repo. Five repos
     # hold the corpus of a flavor spelt differently, so a slug-derived value
-    # would fail exactly those four and no others.
-    it "names the flavor, not the slug, for the four repos that differ" do
+    # would fail exactly those five and no others.
+    it "names the flavor, not the slug, for the five repos that differ" do
       flavors = config.repos.to_h { |e| [e["repo"], e["pubid_flavor"]] }
 
       expect(flavors.fetch("itu-r")).to eq("itu")
       expect(flavors.fetch("rfcs")).to eq("ietf")
       expect(flavors.fetch("rfcsubseries")).to eq("ietf")
       expect(flavors.fetch("ids")).to eq("ietf")
+      expect(flavors.fetch("cen")).to eq("cen_cenelec")
     end
 
     it "keeps superseded repos out of the relaton-api-js ingest sweep, so their successors own the shared keys" do
@@ -133,13 +135,13 @@ RSpec.describe DataIndexConfig do
 
       expect(swept).not_to include("itu-r", "rfcs", "rfcsubseries", "ids")
       expect(swept).to include("itu", "ietf", "gb", "bsh")
-      expect(swept.size).to eq(37)
+      expect(swept.size).to eq(38)
     end
 
     it "keeps every other row's flavor equal to its slug" do
       # A typo here is invisible until a deploy fails, and the slug is the
       # right value for 27 of the 31 rows.
-      renamed = %w[itu-r rfcs rfcsubseries ids]
+      renamed = %w[itu-r rfcs rfcsubseries ids cen]
       drifted = config.repos.reject do |e|
         renamed.include?(e["repo"]) || e["pubid_flavor"] == e["repo"]
       end
