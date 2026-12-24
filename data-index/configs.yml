@@ -161,10 +161,12 @@ repos:
   - { repo: sae,          display: SAE,           branch: main,  pubid_flavor: sae }
   - { repo: niso,         display: NISO,          branch: v2,    pubid_flavor: niso }
   - { repo: nema,         display: NEMA,          branch: main,  pubid_flavor: nema }
+  - { repo: gb,           display: GB,            branch: main,  pubid_flavor: gb }
   - { repo: xsf,          display: XSF,           branch: v2,    pubid_flavor: xsf }
   - { repo: wmo,          display: WMO,           branch: main,  pubid_flavor: wmo }
   - { repo: evs,          display: EVS,           branch: main,  pubid_flavor: evs }
   - { repo: bsi,          display: BSI,           branch: main,  pubid_flavor: bsi }
+  - { repo: bsh,          display: BSH,           branch: main,  pubid_flavor: bsh }
 
   # Already-live repos (their sites returned 200 before this file existed).
   # Folded in so this file covers all 31; they carry per-repo favicon/
