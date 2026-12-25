@@ -170,9 +170,10 @@ RSpec.describe "crawler workflow: the relaton-fetch switch" do
     end
 
     it "runs relaton-fetch with no dataset when none could be derived" do
-      # What a rawdata-bipm-metrologia or NIST-Tech-Pubs run looks like without
-      # the `dataset` input: the gem gets no positional argument. Those two
-      # have to dispatch with it — the caller template cannot carry it.
+      # What a rawdata-bipm-metrologia or NIST-Tech-Pubs run looks like with no
+      # `dataset` input: the gem gets no positional argument and reports it.
+      # Their names carry no slug and a scheduled run passes no input, so those
+      # two crawl on a dispatch that names the dataset.
       command, _provenance = fetch(gemfile: GEMFILE_WITH_FETCH, dataset: "")
 
       expect(command).to eq("exec relaton-fetch\n")
