@@ -100,13 +100,15 @@ jobs:
           bundle config unset --local deployment
           bundle install
 
-      # The dataset slug the fetch command takes: relaton-data-<slug> → <slug>.
-      # Derived here and not passed by the caller on purpose. The caller
-      # templates (cimas-config/gh-actions/data{,-eu}/crawler.yml) are
-      # byte-identical across the fleet, so a per-repo `with: dataset:` would
-      # be reverted by the next `cimas sync`. The two crawl repos whose name is
-      # not relaton-data-* have to dispatch with the `dataset` input instead:
-      # rawdata-bipm-metrologia, NIST-Tech-Pubs.
+      # The dataset slug the fetch command takes: relaton-data-<slug> → <slug>,
+      # and any other repository name as-is (rawdata-bipm-metrologia). Derived
+      # here and not passed by the caller on purpose. The caller templates
+      # (cimas-config/gh-actions/data{,-eu}/crawler.yml) are byte-identical
+      # across the fleet, so a per-repo `with: dataset:` would be reverted by
+      # the next `cimas sync`. The gem's registry resolves a repo slug as an
+      # alias of the adapter's dataset (relaton-fetch's `repo_slug`), so a
+      # scheduled run of a repo named outside relaton-data-* works without any
+      # input; the `dataset` input still overrides.
       - name: Resolve dataset
         id: dataset
         shell: bash
@@ -116,6 +118,7 @@ jobs:
             repo="${GITHUB_REPOSITORY#*/}"
             case "$repo" in
               relaton-data-*) dataset="${repo#relaton-data-}" ;;
+              *) dataset="$repo" ;;
             esac
           fi
           echo "dataset=$dataset" >> "$GITHUB_ENV"

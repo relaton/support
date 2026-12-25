@@ -82,12 +82,14 @@ RSpec.describe "crawler workflow: the relaton-fetch switch" do
       expect(resolve(repository: "relaton/relaton-data-itu-r")).to eq("dataset=itu-r\n")
     end
 
-    it "yields no dataset for a repository that is not relaton-data-*" do
-      # The two crawl repos in that position. They get no slug for free, so
-      # their dispatch has to pass the `dataset` input — a bare
-      # `relaton-fetch` run is what happens otherwise, pinned below.
-      expect(resolve(repository: "relaton/rawdata-bipm-metrologia")).to eq("dataset=\n")
-      expect(resolve(repository: "relaton/NIST-Tech-Pubs")).to eq("dataset=\n")
+    it "takes the whole repository name for a repository that is not relaton-data-*" do
+      # rawdata-bipm-metrologia: not relaton-data-*, so its name is the
+      # dataset argument; relaton-fetch's registry resolves a repo slug as an
+      # alias of the adapter's dataset (`repo_slug`), so a scheduled run needs
+      # no input. The `dataset` input still overrides (below).
+      expect(resolve(repository: "relaton/rawdata-bipm-metrologia"))
+        .to eq("dataset=rawdata-bipm-metrologia\n")
+      expect(resolve(repository: "relaton/NIST-Tech-Pubs")).to eq("dataset=NIST-Tech-Pubs\n")
     end
 
     it "lets the input name the dataset, over the derived one" do
@@ -169,11 +171,9 @@ RSpec.describe "crawler workflow: the relaton-fetch switch" do
       expect(provenance).to eq("CRAWLER_COMMAND=bundle exec relaton-fetch evs\n")
     end
 
-    it "runs relaton-fetch with no dataset when none could be derived" do
-      # What a rawdata-bipm-metrologia or NIST-Tech-Pubs run looks like with no
-      # `dataset` input: the gem gets no positional argument and reports it.
-      # Their names carry no slug and a scheduled run passes no input, so those
-      # two crawl on a dispatch that names the dataset.
+    it "runs relaton-fetch bare when the dataset is empty (defensive)" do
+      # Unreachable for a real repository (every name now derives a dataset),
+      # but the command builder must not pass an empty positional argument.
       command, _provenance = fetch(gemfile: GEMFILE_WITH_FETCH, dataset: "")
 
       expect(command).to eq("exec relaton-fetch\n")
