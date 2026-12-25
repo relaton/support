@@ -45,6 +45,13 @@ on:
         description: Extra args to pass to crawler.rb script
         required: false
         default: ''
+      dataset:
+        description: >
+          Dataset slug to crawl (relaton-fetch). Leave empty for a
+          relaton-data-* repository: the shared workflow derives the slug from
+          the repository name. Needed only where the name carries no slug.
+        required: false
+        default: ''
 
 jobs:
   crawl:
@@ -63,3 +70,4 @@ jobs:
     uses: relaton/support/.github/workflows/crawler.yml@main
     with:
       args: ${{ inputs.full && 'full' || github.event.inputs.args }}
+      dataset: ${{ github.event.inputs.dataset }}
