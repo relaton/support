@@ -257,6 +257,113 @@ RSpec.describe "crawler workflow: the relaton-fetch switch" do
     end
   end
 
+  describe "Diff data: what the run staged" do
+    # The fixed set the step adds (`index*.yaml`, `data/`, provenance,
+    # tombstones) cannot name a dataset's own artifacts. 3gpp's `current.yaml`
+    # was still never committed after its cutover for exactly that reason: the
+    # file the gem writes so that it *is* committed — `.relaton-fetch-stage.txt`,
+    # one repo-relative path per line (relaton-fetch's `commit_paths` and
+    # `Context#stage`) — was read by nobody on the workflow side.
+    def git(dir, *args)
+      out, err, status = Open3.capture3("git", *args, chdir: dir)
+      raise "git #{args.join(' ')}: #{err}" unless status.success?
+
+      out.strip
+    end
+
+    # A checkout with one committed record, cursor, index and report: the
+    # shape a crawl wakes up to.
+    def with_checkout
+      Dir.mktmpdir("diff-data-spec-") do |root|
+        dir = File.join(root, "repo")
+        FileUtils.mkdir_p(File.join(dir, "data"))
+        git(dir, "init", "-q")
+        git(dir, "config", "user.email", "spec@example.test")
+        git(dir, "config", "user.name", "Spec")
+        File.write(File.join(dir, "data", "a.yaml"), "---\nid: A\n")
+        File.write(File.join(dir, "current.yaml"), "---\ndate: 2026-12-20\n")
+        File.write(File.join(dir, "index-v2.yaml"), "--- []\n")
+        git(dir, "add", "--", "data/a.yaml", "current.yaml", "index-v2.yaml")
+        git(dir, "commit", "-qm", "seed")
+        yield dir, root
+      end
+    end
+
+    def diff_data(dir)
+      github_output = File.join(dir, "github_output")
+      File.write(github_output, "")
+      run_step("Diff data", dir,
+               { "${{ inputs.commit-indexes }}" => "true" },
+               "GITHUB_REPOSITORY" => "relaton/relaton-data-3gpp",
+               "GITHUB_WORKFLOW" => "Crawler",
+               "GITHUB_RUN_ID" => "4242",
+               "GITHUB_RUN_ATTEMPT" => "1",
+               "SOURCE_REVISION" => "cafe1234",
+               "CRAWLER_COMMAND" => "bundle exec relaton-fetch 3gpp",
+               "GITHUB_OUTPUT" => github_output)
+    end
+
+    def staged(dir)
+      git(dir, "diff", "--cached", "--name-only").split("\n").sort
+    end
+
+    it "stages what .relaton-fetch-stage.txt lists, beside the fixed set" do
+      with_checkout do |dir, root|
+        # What a 3gpp crawl leaves: the record and cursor rewritten, the
+        # fetcher's own last-modified stamp, the run's report — and the stage
+        # list naming all of them.
+        File.write(File.join(dir, "data", "a.yaml"), "---\nid: A2\n")
+        File.write(File.join(dir, "current.yaml"), "---\ndate: 2026-12-21\n")
+        File.write(File.join(dir, "last_modified.txt"), "2026-12-21\n")
+        File.write(File.join(dir, "crawl-report.json"), "{\"version\": 1}\n")
+        File.write(File.join(dir, ".relaton-fetch-stage.txt"), <<~LIST)
+          data/a.yaml
+          current.yaml
+          last_modified.txt
+          crawl-report.json
+          gone.yaml
+          /etc/hostname
+          ../escape.yaml
+        LIST
+        File.write(File.join(root, "escape.yaml"), "outside the repository\n")
+
+        diff_data(dir)
+
+        expect(staged(dir)).to include(
+          "current.yaml", "last_modified.txt", "crawl-report.json", "data/a.yaml",
+        )
+        # Missing files, absolute paths and paths that leave the checkout are
+        # not staged, and the stage list itself is not an artifact to commit.
+        expect(staged(dir)).not_to include("gone.yaml", "escape.yaml",
+                                           ".relaton-fetch-stage.txt")
+        expect(staged(dir).none? { |path| path.start_with?("/") }).to be(true)
+      end
+    end
+
+    it "stages the same nothing-extra when there is no stage file, as before" do
+      with_checkout do |dir, _root|
+        File.write(File.join(dir, "data", "a.yaml"), "---\nid: A2\n")
+        File.write(File.join(dir, "crawl-report.json"), "{\"version\": 1}\n")
+
+        diff_data(dir)
+
+        expect(staged(dir)).to eq(%w[crawl-report.json data/a.yaml provenance.json])
+      end
+    end
+
+    it "commits the cursor 3gpp's caller left uncommitted" do
+      with_checkout do |dir, _root|
+        File.write(File.join(dir, "current.yaml"), "---\ndate: 2026-12-21\n")
+        File.write(File.join(dir, ".relaton-fetch-stage.txt"), "current.yaml\n")
+
+        diff_data(dir)
+
+        expect(git(dir, "diff", "--cached", "--name-only", "--", "current.yaml"))
+          .to eq("current.yaml")
+      end
+    end
+  end
+
   describe "the Cimas caller templates" do
     # The point of the whole design: no caller has to change, so no caller can
     # drift. A `with: dataset:` or `with: fetch-command:` added here would be
