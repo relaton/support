@@ -253,7 +253,46 @@ jobs:
 
           [ -d data ] && echo data/* | xargs git add
           git add -u data/
-          
+
+          # What the run staged itself (`.relaton-fetch-stage.txt`, one
+          # repo-relative path per line): a dataset has artifacts the fixed set
+          # above cannot name — 3gpp's `current.yaml` (the upstream CSV's
+          # Last-Modified, which is how a no-op crawl is recognised at all),
+          # iso's `last_modified.txt`, eu's `cellar-since.txt`, and the digest
+          # ledger `data/.digests.yaml`, which `echo data/*` cannot see. The gem
+          # writes the list for exactly this (relaton-fetch's `commit_paths`
+          # and `Context#stage`); a repository still on its own `crawler.rb` has
+          # no such file and stages exactly as before.
+          #
+          # Paths only, and only ones inside this repository that exist: the
+          # list is the gem's word for what it wrote, not a licence to add
+          # anything else. A path that has since gone is ignored — a file a
+          # later step removed must not fail the commit.
+          #
+          # The filtered list is fed to `xargs -0` (`tr '\n' '\0'`) rather than
+          # `xargs -a`: `-a` is GNU-only, and this step is run by the specs on
+          # whatever xargs the developer's machine has; NUL keeps a path with a
+          # space in it one argument.
+          if [ -f .relaton-fetch-stage.txt ]; then
+            stage=$(mktemp)
+            while IFS= read -r path; do
+              case "$path" in
+                ''|'#'*|/*|../*|*/../*) continue ;;
+              esac
+              [ -f "$path" ] && printf '%s\n' "$path" >> "$stage"
+            done < .relaton-fetch-stage.txt
+            if [ -s "$stage" ]; then
+              tr '\n' '\0' < "$stage" | xargs -0 git add --
+            fi
+            rm -f "$stage"
+          fi
+
+          # The run's own report: counts, timings, failures and unindexed ids —
+          # what a short index is diagnosed from. It is in the stage list too
+          # when the gem wrote one; staged here so a run that produced it is
+          # never committed without it.
+          [ -f crawl-report.json ] && git add crawl-report.json
+
           if ${{ inputs.commit-indexes }}
           then
             shopt -s nullglob # https://stackoverflow.com/a/31054582/902217
