@@ -166,6 +166,53 @@ jobs:
         run: |
           git add index*.yaml || true
 
+          # What the run staged itself (`.relaton-fetch-stage.txt`, one
+          # repo-relative path per line): a dataset has artifacts the fixed set
+          # below cannot name — 3gpp's `current.yaml` (the upstream CSV's
+          # Last-Modified, which is how a no-op crawl is recognised at all),
+          # iso's `last_modified.txt`, eu's `cellar-since.txt`, and the digest
+          # ledger `data/.digests.yaml`, which `echo data/*` cannot see. The gem
+          # writes the list for exactly this (relaton-fetch's `commit_paths`
+          # and `Context#stage`); a repository still on its own `crawler.rb` has
+          # no such file and stages exactly as before.
+          #
+          # Paths only, and only ones inside this repository that exist: the
+          # list is the gem's word for what it wrote, not a licence to add
+          # anything else. A path that has since gone is ignored — a file a
+          # later step removed must not fail the commit.
+          #
+          # The filtered list is fed to `xargs -0` (`tr '\n' '\0'`) rather than
+          # `xargs -a`: `-a` is GNU-only, and this step is run by the specs on
+          # whatever xargs the developer's machine has; NUL keeps a path with a
+          # space in it one argument.
+          if [ -f .relaton-fetch-stage.txt ]; then
+            stage=$(mktemp)
+            while IFS= read -r path; do
+              case "$path" in
+                ''|'#'*|/*|../*|*/../*) continue ;;
+              esac
+              [ -f "$path" ] && printf '%s\n' "$path" >> "$stage"
+            done < .relaton-fetch-stage.txt
+            if [ -s "$stage" ]; then
+              tr '\n' '\0' < "$stage" | xargs -0 git add --
+            fi
+            rm -f "$stage"
+          fi
+
+          # The run's own report: counts, timings, failures and unindexed ids —
+          # what a short index is diagnosed from. It is in the stage list too
+          # when the gem wrote one; staged here so a run that produced it is
+          # never committed without it.
+          [ -f crawl-report.json ] && git add crawl-report.json
+
+          # The skip decision reads the index, so it has to come AFTER the two
+          # blocks above. `git diff --name-only HEAD` compares HEAD with the
+          # working tree and shows an untracked file only once it is staged: a
+          # run that changed no index and no document wrote provenance.json and
+          # crawl-report.json that nobody had added, so the test below saw no
+          # change at all and the run committed nothing (relaton-data-bsh run
+          # 51835225661). Staging first keeps the skip for the case it was
+          # written for — a crawl that produced no new or modified path.
           if [ $(git diff --name-only HEAD | grep -vE '\.zip$' | wc -l) -eq 0 ]
           then
             echo "Data not changed. Skip commit"
@@ -254,55 +301,32 @@ jobs:
           [ -d data ] && echo data/* | xargs git add
           git add -u data/
 
-          # What the run staged itself (`.relaton-fetch-stage.txt`, one
-          # repo-relative path per line): a dataset has artifacts the fixed set
-          # above cannot name — 3gpp's `current.yaml` (the upstream CSV's
-          # Last-Modified, which is how a no-op crawl is recognised at all),
-          # iso's `last_modified.txt`, eu's `cellar-since.txt`, and the digest
-          # ledger `data/.digests.yaml`, which `echo data/*` cannot see. The gem
-          # writes the list for exactly this (relaton-fetch's `commit_paths`
-          # and `Context#stage`); a repository still on its own `crawler.rb` has
-          # no such file and stages exactly as before.
-          #
-          # Paths only, and only ones inside this repository that exist: the
-          # list is the gem's word for what it wrote, not a licence to add
-          # anything else. A path that has since gone is ignored — a file a
-          # later step removed must not fail the commit.
-          #
-          # The filtered list is fed to `xargs -0` (`tr '\n' '\0'`) rather than
-          # `xargs -a`: `-a` is GNU-only, and this step is run by the specs on
-          # whatever xargs the developer's machine has; NUL keeps a path with a
-          # space in it one argument.
-          if [ -f .relaton-fetch-stage.txt ]; then
-            stage=$(mktemp)
-            while IFS= read -r path; do
-              case "$path" in
-                ''|'#'*|/*|../*|*/../*) continue ;;
-              esac
-              [ -f "$path" ] && printf '%s\n' "$path" >> "$stage"
-            done < .relaton-fetch-stage.txt
-            if [ -s "$stage" ]; then
-              tr '\n' '\0' < "$stage" | xargs -0 git add --
-            fi
-            rm -f "$stage"
-          fi
-
-          # The run's own report: counts, timings, failures and unindexed ids —
-          # what a short index is diagnosed from. It is in the stage list too
-          # when the gem wrote one; staged here so a run that produced it is
-          # never committed without it.
-          [ -f crawl-report.json ] && git add crawl-report.json
-
           if ${{ inputs.commit-indexes }}
           then
             shopt -s nullglob # https://stackoverflow.com/a/31054582/902217
             for yaml in index*.yaml; do
               zip_name="${yaml%.*}.zip"
+              manifest="${yaml%.*}.release.json"
               if ! git diff --staged --quiet HEAD -- "${yaml}"; then
                 zip "${zip_name}" "${yaml}"
                 git add "${zip_name}" "${yaml}"
               else
+                # The committed zip is the artifact this commit carries, so the
+                # manifest committed with it comes back too. Restoring the zip
+                # alone left the run's own manifest in the index — written for
+                # the zip it had just built and staged through
+                # `.relaton-fetch-stage.txt` — recording a sha and size that
+                # belong to no zip in the history (relaton-data-iho runs
+                # 51834846212/51837346031). A repository that has no manifest
+                # committed yet gets none: the gem's copy is unstaged and left
+                # in the working tree, and the "Release manifests" step below
+                # writes one the day the index actually changes.
                 git checkout HEAD -- "${zip_name}" 2>/dev/null || true
+                if git cat-file -e "HEAD:${manifest}" 2>/dev/null; then
+                  git checkout HEAD -- "${manifest}"
+                else
+                  git rm --cached --quiet -- "${manifest}" 2>/dev/null || true
+                fi
               fi
             done
           fi

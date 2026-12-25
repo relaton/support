@@ -20,48 +20,28 @@ require "tmpdir"
 require "yaml"
 
 RSpec.describe "crawler workflow: the relaton-fetch switch" do
-  WORKFLOW = File.expand_path("../.github/workflows/crawler.yml", __dir__)
   REPO_ROOT = File.expand_path("..", __dir__)
 
   def workflow
-    YAML.safe_load_file(WORKFLOW, aliases: true)
+    CrawlerWorkflow.workflow
   end
 
   def steps
-    workflow.dig("jobs", "crawl", "steps")
+    CrawlerWorkflow.steps
   end
 
   def step(name)
-    steps.find { |s| s["name"] == name } ||
-      raise("crawler.yml has no '#{name}' step any more; this spec reads it")
+    CrawlerWorkflow.step(name)
   end
 
   def inputs
-    # Psych reads the unquoted `on:` key as YAML 1.1 boolean true.
-    workflow.fetch(true).fetch("workflow_call").fetch("inputs")
+    CrawlerWorkflow.inputs
   end
 
-  # Runs a step's script the way the runner does: `bash -e`, the step's `env:`
-  # block in the environment, and each ${{ }} expression replaced before bash
-  # ever sees the text. `extra` carries what the runner would have exported
-  # itself — GITHUB_ENV, GITHUB_REPOSITORY, a GITHUB_ENV entry from an earlier
-  # step.
+  # spec_helper's CrawlerWorkflow.run_step: `bash -e`, the step's `env:` block,
+  # and ${{ }} replaced the way the runner would.
   def run_step(name, dir, expressions, extra = {})
-    config = step(name)
-    env = (config["env"] || {}).each_with_object({}) do |(key, value), hash|
-      hash[key] = expressions.fetch(value, value)
-    end.merge(extra)
-
-    script = expressions.reduce(config.fetch("run")) do |text, (pattern, replacement)|
-      text.gsub(pattern, replacement)
-    end
-    path = File.join(dir, "step.sh")
-    File.write(path, script)
-
-    out, err, status = Open3.capture3(env, "bash", "-e", path, chdir: dir)
-    raise "'#{name}' step failed:\n#{out}#{err}" unless status.success?
-
-    out
+    CrawlerWorkflow.run_step(name, dir, expressions, extra)
   end
 
   describe "the `dataset` input" do
@@ -362,41 +342,114 @@ RSpec.describe "crawler workflow: the relaton-fetch switch" do
           .to eq("current.yaml")
       end
     end
+
+    it "commits the report of a run that changed no index and no document" do
+      # relaton-data-bsh run 51835225661: the crawl rewrote nothing and wrote
+      # only its own report. The skip test ran before the report was staged, and
+      # `git diff --name-only HEAD` cannot see an untracked file — so the run
+      # committed nothing at all, not even the provenance.json it never got as
+      # far as writing.
+      with_checkout do |dir, _root|
+        File.write(File.join(dir, "crawl-report.json"), "{\"version\": 1}\n")
+
+        diff_data(dir)
+
+        expect(File.read(File.join(dir, "github_output"))).to include("skip_commit=false")
+        expect(staged(dir)).to include("crawl-report.json", "provenance.json")
+      end
+    end
+
+    it "still skips a crawl that produced no new or modified path" do
+      # The skip is for a run that has nothing to say. A report byte-identical
+      # to the committed one is exactly that, staged or not.
+      with_checkout do |dir, _root|
+        File.write(File.join(dir, "crawl-report.json"), "{\"version\": 1}\n")
+        git(dir, "add", "crawl-report.json")
+        git(dir, "commit", "-qm", "report")
+
+        diff_data(dir)
+
+        expect(File.read(File.join(dir, "github_output"))).to include("skip_commit=true")
+        expect(File.exist?(File.join(dir, "provenance.json"))).to be(false)
+        expect(staged(dir)).to be_empty
+      end
+    end
+
+    it "reads the skip test after the run's own files are staged" do
+      # Order is the fix, so the order is pinned: the stage list and the report
+      # go into the index before the test that decides whether to commit.
+      script = step("Diff data").fetch("run")
+
+      stage_list = script.index(".relaton-fetch-stage.txt")
+      report = script.index("git add crawl-report.json")
+      skip_test = script.index("Data not changed. Skip commit")
+
+      expect(stage_list).to be < skip_test
+      expect(report).to be < skip_test
+    end
   end
 
   describe "the Cimas caller templates" do
-    # The point of the whole design: no caller has to change, so no caller can
-    # drift. A `with: dataset:` or `with: fetch-command:` added here would be
-    # correct for one repo and reverted by the next `cimas sync` in the rest.
+    # No caller decides anything per repo, so no caller can drift: a `with:`
+    # value that is right for one repo would be reverted by the next
+    # `cimas sync` in the rest. `dataset` is the one input forwarded, and it is
+    # forwarded empty: `github.event.inputs.*` is empty on a scheduled run, and
+    # the shared workflow then derives the slug from the repository name — every
+    # relaton-data-* caller crawls exactly as before. Only a by-hand dispatch on
+    # a repo whose name carries no slug (rawdata-bipm-metrologia,
+    # NIST-Tech-Pubs) fills it in.
     templates = {
       "data/crawler.yml" => {
         path: File.join(REPO_ROOT, "cimas-config/gh-actions/data/crawler.yml"),
-        dispatch_inputs: ["args"],
+        dispatch_inputs: %w[args dataset],
       },
       "data-eu/crawler.yml" => {
         path: File.join(REPO_ROOT, "cimas-config/gh-actions/data-eu/crawler.yml"),
         # The EU caller's one deliberate extra (spec/data_eu_crawler_template_spec.rb).
-        dispatch_inputs: %w[args full],
+        dispatch_inputs: %w[args dataset full],
       },
     }
 
     templates.each do |name, template|
-      it "#{name} still calls the shared workflow and forwards only args" do
+      it "#{name} still calls the shared workflow and forwards only args and dataset" do
         doc = YAML.safe_load_file(template.fetch(:path))
         # Psych reads the unquoted `on:` key as YAML 1.1 boolean true.
         dispatch_inputs = doc.fetch(true).fetch("workflow_dispatch").fetch("inputs")
         job = doc.fetch("jobs").values.fetch(0)
 
         expect(job.fetch("uses")).to eq("relaton/support/.github/workflows/crawler.yml@main")
-        expect(job.fetch("with").keys).to contain_exactly("args")
+        expect(job.fetch("with").keys).to contain_exactly("args", "dataset")
         expect(dispatch_inputs.keys).to contain_exactly(*template.fetch(:dispatch_inputs))
       end
 
-      it "#{name} carries no dataset or fetch-command of its own" do
+      it "#{name} forwards the dataset a by-hand dispatch typed, empty otherwise" do
+        doc = YAML.safe_load_file(template.fetch(:path))
+        job = doc.fetch("jobs").values.fetch(0)
+        dataset = doc.fetch(true).fetch("workflow_dispatch").fetch("inputs").fetch("dataset")
+
+        expect(job.fetch("with").fetch("dataset")).to eq("${{ github.event.inputs.dataset }}")
+        # Empty by default, never a guessed slug: the shared workflow derives it.
+        expect(dataset).to include("required" => false, "default" => "")
+        expect(dataset.fetch("description")).to include("relaton-data-*")
+      end
+
+      it "#{name} carries no fetch-command of its own" do
         text = File.read(template.fetch(:path))
 
-        expect(text).not_to include("dataset")
         expect(text).not_to include("fetch-command")
+      end
+    end
+
+    it "names the `dataset` input the shared workflow declares" do
+      # A forwarded input the called workflow does not declare is a hard
+      # workflow-call error in every data repo at once.
+      expect(inputs.fetch("dataset")).to include("required" => false, "default" => "")
+
+      templates.each_value do |template|
+        forwarded = YAML.safe_load_file(template.fetch(:path)).fetch("jobs").values.fetch(0)
+                                             .fetch("with")
+
+        expect(forwarded.fetch("dataset")).to eq("${{ github.event.inputs.dataset }}")
       end
     end
 
