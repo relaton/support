@@ -144,7 +144,7 @@ RSpec.describe "crawler workflow: fetch step token" do
       File.expand_path("../.github/workflows/crawler.yml", __dir__), aliases: true
     )
     steps = workflow.dig("jobs", "crawl", "steps")
-                    .select { |s| s["run"].to_s.include?("${{ inputs.fetch-command }} ${{ inputs.args }}") }
+                    .select { |s| s["run"].to_s.include?('"${cmd[@]}" ${{ inputs.args }} ${{ secrets.args }}') }
     expect(steps.size).to eq(1)
     expect(steps.first.fetch("env", {})).to include("GITHUB_TOKEN" => "${{ github.token }}")
   end
@@ -168,8 +168,9 @@ RSpec.describe "crawler workflow: queued run" do
 
   it "records the checked-out commit before the fetch command runs" do
     record = steps.index { |s| s["run"].to_s.include?('SOURCE_REVISION=$(git rev-parse HEAD)') }
-    fetch = steps.index { |s| s["run"].to_s.include?("${{ inputs.fetch-command }}") }
+    fetch = steps.index { |s| s["name"] == "Fetch documents" }
     expect(record).not_to be_nil
+    expect(fetch).not_to be_nil
     expect(record).to be < fetch
     expect(steps[record]["run"]).to include('>> "$GITHUB_ENV"')
   end

@@ -20,6 +20,15 @@ on:
         required: false
         default: ''
         type: string
+      dataset:
+        description: >
+          Dataset slug to crawl: relaton-data-<slug> maps to <slug>.
+          Derived from the repository name, so a relaton-data-* caller never
+          passes it. Pass it explicitly for a crawl repo whose name is not
+          relaton-data-* (rawdata-bipm-metrologia, NIST-Tech-Pubs).
+        required: false
+        default: ''
+        type: string
       override-files:
         description: Override files (with wget). Format url=path (multiline).
         required: false
@@ -28,11 +37,14 @@ on:
       fetch-command:
         description: >
           The Command that performs data fetch and 'git commit' data.
+          Empty means "decide from the repo": `bundle exec relaton-fetch
+          <dataset>` when its Gemfile carries the relaton-fetch gem, else
+          `bundle exec ruby crawler.rb`. Set it to override that choice.
           The `args` input will be passed as arguments to `fetch-command`
           If needed files in 'data' directory can be removed in the beginning of the script
           Any files except 'data/*', index.yaml have to be committed explicitly
         required: false
-        default: 'bundle exec ruby crawler.rb'
+        default: ''
         type: string
       commit-indexes:
         description: >
@@ -88,15 +100,66 @@ jobs:
           bundle config unset --local deployment
           bundle install
 
+      # The dataset slug the fetch command takes: relaton-data-<slug> → <slug>.
+      # Derived here and not passed by the caller on purpose. The caller
+      # templates (cimas-config/gh-actions/data{,-eu}/crawler.yml) are
+      # byte-identical across the fleet, so a per-repo `with: dataset:` would
+      # be reverted by the next `cimas sync`. The two crawl repos whose name is
+      # not relaton-data-* have to dispatch with the `dataset` input instead:
+      # rawdata-bipm-metrologia, NIST-Tech-Pubs.
+      - name: Resolve dataset
+        id: dataset
+        shell: bash
+        run: |
+          dataset="$DATASET_INPUT"
+          if [ -z "$dataset" ]; then
+            repo="${GITHUB_REPOSITORY#*/}"
+            case "$repo" in
+              relaton-data-*) dataset="${repo#relaton-data-}" ;;
+            esac
+          fi
+          echo "dataset=$dataset" >> "$GITHUB_ENV"
+        env:
+          DATASET_INPUT: ${{ inputs.dataset }}
+
       # GITHUB_TOKEN lets relaton report crawl errors as an "Error fetching
       # documents" issue (Relaton::Logger::Channels::GhIssue). The token has
       # the caller's permissions: without `issues: write` the issue request
       # gets a 403. GhIssue logs a failed request, HTTP or network, and the
       # crawl continues.
-      - run: |
-          ${{ inputs.fetch-command }} ${{ inputs.args }} ${{ secrets.args }}
+      #
+      # Which command runs is decided per repo, from the repo itself:
+      #
+      # 1. an explicit `fetch-command` input — the escape hatch for a repo
+      #    whose relaton-fetch adapter is broken. No synced caller passes one,
+      #    and a hand-added `with:` there is reverted by the next sync;
+      # 2. `bundle exec relaton-fetch <dataset>` when the repo's Gemfile
+      #    carries the relaton-fetch gem. That Gemfile line IS the cutover:
+      #    a repo switches the day it lands and rolls back by reverting it;
+      # 3. `bundle exec ruby crawler.rb` — what every repo ran before the gem.
+      #
+      # The gem owns provenance, tombstones and the crawl report when it runs.
+      # The steps below recompute provenance and tombstones from git for every
+      # repo either way, so they stay correct on both sides of the switch.
+      - name: Fetch documents
+        run: |
+          if [ -n "$FETCH_COMMAND" ]; then
+            read -ra cmd <<< "$FETCH_COMMAND"
+          elif grep -q 'relaton-fetch' Gemfile; then
+            cmd=(bundle exec relaton-fetch)
+            # No slug derived and none passed: pass no argument at all rather
+            # than an empty one, so the gem reports the missing dataset.
+            if [ -n "$dataset" ]; then
+              cmd+=("$dataset")
+            fi
+          else
+            cmd=(bundle exec ruby crawler.rb)
+          fi
+          echo "CRAWLER_COMMAND=${cmd[*]}" >> "$GITHUB_ENV"
+          "${cmd[@]}" ${{ inputs.args }} ${{ secrets.args }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          FETCH_COMMAND: ${{ inputs.fetch-command }}
 
       - name: Diff data
         id: diff
@@ -116,8 +179,10 @@ jobs:
           # tombstones.yaml marks documents that disappeared from the source,
           # so a delisting is recorded instead of looking like a silent delete.
           # The file list comes from git, not from the crawler: every data repo
-          # shares this workflow, whatever its fetch command.
-          CRAWLER_COMMAND="${{ inputs.fetch-command }}" ruby <<'RUBY'
+          # shares this workflow, whatever its fetch command. CRAWLER_COMMAND
+          # is exported by the fetch step — the command that actually ran,
+          # `relaton-fetch <dataset>` or `ruby crawler.rb`.
+          ruby <<'RUBY'
           require "date"
           require "json"
           require "time"
