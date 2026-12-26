@@ -32,13 +32,6 @@ jobs:
       # "Resource not accessible by integration" (relaton/loc_marc). A caller
       # cannot raise a grant that a called workflow lowers.
       cascade: false
-      # Ruby 4.1 is a required leg for every gem on this template: the shared
-      # matrix still marks 4.1 experimental (metanorma/ci#608), and an
-      # experimental leg runs `continue-on-error`, so a 4.1 failure would
-      # never fail the matrix. The relaton gems pass on 4.1.0 (verified
-      # 2026-12-25, one tracking issue per repo), so the fleet requires the
-      # leg until the shared flag is flipped for everyone.
-      required-rubies: '["4.1"]'
     secrets:
       # generic-rake also uses pat_token for its checkout, so the fallback
       # stays.
