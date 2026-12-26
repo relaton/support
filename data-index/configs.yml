@@ -168,6 +168,14 @@ repos:
   - { repo: bsi,          display: BSI,           branch: main,  pubid_flavor: bsi }
   - { repo: bsh,          display: BSH,           branch: main,  pubid_flavor: bsh }
   - { repo: cen,          display: CEN,           branch: main,  pubid_flavor: cen_cenelec }
+  # Native publishers whose documents BSI also resells (owner's order
+  # 2026-12-26, relaton/relaton#951): crawled by their relaton flavors through
+  # relaton-fetch. AAMI's rows are written now but indexed at 0 until the
+  # pubid gem carries Pubid::Aami (relaton/relaton#951); the row is here so the
+  # Pages build and the API sweep pick the corpus up the day it does.
+  - { repo: astm,        display: ASTM,          branch: main,  pubid_flavor: astm }
+  - { repo: asme,        display: ASME,          branch: main,  pubid_flavor: asme }
+  - { repo: aami,        display: AAMI,          branch: main,  pubid_flavor: aami }
 
   # Already-live repos (their sites returned 200 before this file existed).
   # Folded in so this file covers all 31; they carry per-repo favicon/

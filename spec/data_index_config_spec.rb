@@ -68,8 +68,8 @@ RSpec.describe DataIndexConfig do
   describe "configs.yml data" do
     it "covers exactly the expected repos with no duplicates" do
       repos = config.repos.map { |e| e["repo"] }
-      expect(repos.size).to eq(42) # 32nd: relaton-data-omg; 33rd: relaton-data-sae; 34th: relaton-data-eu; 35th: relaton-data-wmo; 36th: relaton-data-evs; 37th: relaton-data-bsi; 38th: relaton-data-niso; 39th: relaton-data-nema; 40th: relaton-data-gb; 41st: relaton-data-bsh; 42nd: relaton-data-cen
-      expect(repos.uniq.size).to eq(42)
+      expect(repos.size).to eq(45) # 32nd: relaton-data-omg; 33rd: relaton-data-sae; 34th: relaton-data-eu; 35th: relaton-data-wmo; 36th: relaton-data-evs; 37th: relaton-data-bsi; 38th: relaton-data-niso; 39th: relaton-data-nema; 40th: relaton-data-gb; 41st: relaton-data-bsh; 42nd: relaton-data-cen; 43rd: relaton-data-astm; 44th: relaton-data-asme; 45th: relaton-data-aami
+      expect(repos.uniq.size).to eq(45)
       expect(repos).to include("iso", "ieee", "jis", "adobe", "easc", "gost", "jcgm", "oiml", "iala")
       expect(repos).to include("ids", "oasis", "w3c") # already-live, folded in
       expect(repos).to include("sae") # SAE Crossref deposits, crawled by the relaton SAE flavor
@@ -78,6 +78,9 @@ RSpec.describe DataIndexConfig do
       expect(repos).to include("gb") # Chinese national standards (GB/GB/T/GB/Z), crawled by the relaton GB flavor
       expect(repos).to include("bsh") # BSH nautical publications, crawled by the relaton BSH flavor
       expect(repos).to include("cen") # CEN/CENELEC portal, crawled by the relaton CEN flavor
+      expect(repos).to include("astm") # ASTM Crossref deposits, crawled by the relaton ASTM flavor
+      expect(repos).to include("asme") # ASME public products catalogue, crawled by the relaton ASME flavor
+      expect(repos).to include("aami") # AAMI Crossref deposits, crawled by the relaton AAMI flavor
       expect(repos).to include("eu") # EU legal acts from CELLAR, crawled by the relaton EU flavor
       expect(repos).to include("evs") # Estonian standards and adoptions, crawled by the relaton EVS flavor
       expect(repos).to include("itu", "itu-r")
@@ -135,7 +138,7 @@ RSpec.describe DataIndexConfig do
 
       expect(swept).not_to include("itu-r", "rfcs", "rfcsubseries", "ids")
       expect(swept).to include("itu", "ietf", "gb", "bsh")
-      expect(swept.size).to eq(38)
+      expect(swept.size).to eq(41)
     end
 
     it "keeps every other row's flavor equal to its slug" do

@@ -649,6 +649,38 @@ repositories:
       .github/workflows/crawler.yml: gh-actions/data/crawler.yml
       .github/workflows/deploy.yml: gh-actions/data/deploy.yml
       .github/workflows/keep-alive.yml: gh-actions/master/keep-alive.yml
+  # The native publisher datasets whose publishers BSI also resells (owner's
+  # order 2026-12-26, relaton/relaton#951): ASTM's Crossref deposits, ASME's
+  # public products catalogue and AAMI's Crossref deposits, each crawled by its
+  # relaton flavor through relaton-fetch. api-relaton-dispatch.yml is owned by
+  # each repo, not synced: it names the flavor in its payload.
+  relaton-data-astm:
+    remote: ssh://git@github.com/relaton/relaton-data-astm
+    branch: main
+    files:
+      .github/workflows/check-index.yml: gh-actions/data/check-index.yml
+      .github/workflows/check_data.yml: gh-actions/data/check_data.yml
+      .github/workflows/crawler.yml: gh-actions/data/crawler.yml
+      .github/workflows/deploy.yml: gh-actions/data/deploy.yml
+      .github/workflows/keep-alive.yml: gh-actions/master/keep-alive.yml
+  relaton-data-asme:
+    remote: ssh://git@github.com/relaton/relaton-data-asme
+    branch: main
+    files:
+      .github/workflows/check-index.yml: gh-actions/data/check-index.yml
+      .github/workflows/check_data.yml: gh-actions/data/check_data.yml
+      .github/workflows/crawler.yml: gh-actions/data/crawler.yml
+      .github/workflows/deploy.yml: gh-actions/data/deploy.yml
+      .github/workflows/keep-alive.yml: gh-actions/master/keep-alive.yml
+  relaton-data-aami:
+    remote: ssh://git@github.com/relaton/relaton-data-aami
+    branch: main
+    files:
+      .github/workflows/check-index.yml: gh-actions/data/check-index.yml
+      .github/workflows/check_data.yml: gh-actions/data/check_data.yml
+      .github/workflows/crawler.yml: gh-actions/data/crawler.yml
+      .github/workflows/deploy.yml: gh-actions/data/deploy.yml
+      .github/workflows/keep-alive.yml: gh-actions/master/keep-alive.yml
   # crawler.yml is the EU-only template, which adds a `full` checkbox.
   # deploy.yml and check-index.yml run `relaton index --pubid-flavor eu` from
   # relaton@main (relaton/relaton#589) and read the data-index/configs.yml `eu` row.
@@ -998,6 +1030,9 @@ groups:
     - relaton-data-gb
     - relaton-data-bsh
     - relaton-data-cen
+    - relaton-data-astm
+    - relaton-data-asme
+    - relaton-data-aami
     # Two data sources that predate the relaton-data-* naming, listed here so a
     # `-g data` wave reaches them. Both were unreachable by every group-scoped
     # wave until 2026-09-04 — rawdata-bipm-metrologia because no group named it,
