@@ -31,8 +31,10 @@ RSpec.describe "crawler workflow: provenance and tombstones" do
   end
 
   def git(dir, *args)
-    _out, err, status = Open3.capture3("git", *args, chdir: dir)
+    out, err, status = Open3.capture3("git", *args, chdir: dir)
     raise "git #{args.join(' ')}: #{err}" unless status.success?
+
+    out.strip
   end
 
   def run_script(dir)
@@ -51,7 +53,17 @@ RSpec.describe "crawler workflow: provenance and tombstones" do
     raise "provenance script failed: #{err}" unless status.success?
   end
 
-  def commit_record(dir, name, id)
+  def run_diff_data(dir)
+    CrawlerWorkflow.run_step("Diff data", dir,
+                             { "${{ inputs.commit-indexes }}" => "true" },
+                             "GITHUB_OUTPUT" => File.join(dir, "github_output"))
+  end
+
+  def staged_changes(dir)
+    git(dir, "diff", "--cached", "--name-status", "--no-renames").lines(chomp: true)
+  end
+
+  def write_record(dir, name, id)
     File.write(File.join(dir, "data", name), <<~YAML)
       ---
       id: #{id}
@@ -60,6 +72,10 @@ RSpec.describe "crawler workflow: provenance and tombstones" do
         type: SPEC
         primary: true
     YAML
+  end
+
+  def commit_record(dir, name, id)
+    write_record(dir, name, id)
     git(dir, "add", "data")
     git(dir, "commit", "-qm", "add #{name}")
   end
@@ -129,6 +145,34 @@ RSpec.describe "crawler workflow: provenance and tombstones" do
       run_script(dir)
 
       expect(File.exist?(File.join(dir, "tombstones.yaml"))).to be false
+    end
+  end
+
+  it "stages the deletion of tombstones.yaml when the last tombstone goes away" do
+    with_repo do |dir|
+      commit_record(dir, "a.yaml", "SPEC1")
+      commit_record(dir, "b.yaml", "SPEC2")
+      File.delete(File.join(dir, "data", "a.yaml"))
+      run_diff_data(dir)
+      expect(staged_changes(dir)).to include("A\ttombstones.yaml")
+      git(dir, "commit", "-qm", "tombstone")
+
+      write_record(dir, "a.yaml", "SPEC1")
+      git(dir, "add", "data")
+      run_diff_data(dir)
+
+      expect(staged_changes(dir)).to include("A\tdata/a.yaml", "D\ttombstones.yaml")
+    end
+  end
+
+  it "stages no tombstones.yaml in a repo that never had one" do
+    with_repo do |dir|
+      commit_record(dir, "a.yaml", "SPEC1")
+      write_record(dir, "a.yaml", "SPEC2")
+
+      run_diff_data(dir)
+
+      expect(staged_changes(dir)).to contain_exactly("M\tdata/a.yaml", "A\tprovenance.json")
     end
   end
 end
