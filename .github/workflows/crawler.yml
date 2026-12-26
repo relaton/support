@@ -299,7 +299,9 @@ jobs:
           RUBY
 
           git add provenance.json
-          [ -f tombstones.yaml ] && git add tombstones.yaml
+          if [ -f tombstones.yaml ] || git ls-files --error-unmatch tombstones.yaml >/dev/null 2>&1; then
+            git add --all -- tombstones.yaml
+          fi
 
           [ -d data ] && echo data/* | xargs git add
           git add -u data/
