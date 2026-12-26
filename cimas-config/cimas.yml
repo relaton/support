@@ -215,6 +215,16 @@ repositories:
     files:
       .github/workflows/rake.yml: gh-actions/master/rake.yml
       .github/workflows/release.yml: gh-actions/master/release.yml
+  relaton-fetch:
+    remote: ssh://git@github.com/relaton/relaton-fetch
+    branch: main
+    files:
+      # unmapped 2026-12-26 (relaton/support#129): rake.yml is custom here. It
+      #   calls metanorma/ci generic-rake.yml with the cascade off and
+      #   contents: read; the shared template would turn both back on.
+      # .github/workflows/rake.yml: gh-actions/master/rake.yml
+      .github/workflows/release.yml: gh-actions/master/release.yml
+      .github/workflows/keep-alive.yml: gh-actions/master/keep-alive.yml
   relaton-logger:
     remote: ssh://git@github.com/relaton/relaton-logger
     branch: main
@@ -932,12 +942,13 @@ groups:
     - relaton-model-ribose
     - relaton-model-csa
   others:
+    - relaton-db
+    - relaton-fetch
     - relaton-index
     - relaton-logger
     - relaton-release
     - relaton-server-csd
     - relaton-ui-designs
-    - relaton-db
     - w3c_api
   infrastructure:
     - support
