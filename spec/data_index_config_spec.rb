@@ -68,8 +68,8 @@ RSpec.describe DataIndexConfig do
   describe "configs.yml data" do
     it "covers exactly the expected repos with no duplicates" do
       repos = config.repos.map { |e| e["repo"] }
-      expect(repos.size).to eq(45) # 32nd: relaton-data-omg; 33rd: relaton-data-sae; 34th: relaton-data-eu; 35th: relaton-data-wmo; 36th: relaton-data-evs; 37th: relaton-data-bsi; 38th: relaton-data-niso; 39th: relaton-data-nema; 40th: relaton-data-gb; 41st: relaton-data-bsh; 42nd: relaton-data-cen; 43rd: relaton-data-astm; 44th: relaton-data-asme; 45th: relaton-data-aami
-      expect(repos.uniq.size).to eq(45)
+      expect(repos.size).to eq(48) # 32nd: relaton-data-omg; 33rd: relaton-data-sae; 34th: relaton-data-eu; 35th: relaton-data-wmo; 36th: relaton-data-evs; 37th: relaton-data-bsi; 38th: relaton-data-niso; 39th: relaton-data-nema; 40th: relaton-data-gb; 41st: relaton-data-bsh; 42nd: relaton-data-cen; 43rd: relaton-data-astm; 44th: relaton-data-asme; 45th: relaton-data-aami; 46th: relaton-data-asd-stan; 47th: relaton-data-aia; 48th: relaton-data-amca
+      expect(repos.uniq.size).to eq(48)
       expect(repos).to include("iso", "ieee", "jis", "adobe", "easc", "gost", "jcgm", "oiml", "iala")
       expect(repos).to include("ids", "oasis", "w3c") # already-live, folded in
       expect(repos).to include("sae") # SAE Crossref deposits, crawled by the relaton SAE flavor
@@ -138,7 +138,7 @@ RSpec.describe DataIndexConfig do
 
       expect(swept).not_to include("itu-r", "rfcs", "rfcsubseries", "ids")
       expect(swept).to include("itu", "ietf", "gb", "bsh")
-      expect(swept.size).to eq(41)
+      expect(swept.size).to eq(44)
     end
 
     it "keeps every other row's flavor equal to its slug" do
