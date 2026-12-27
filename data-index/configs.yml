@@ -176,7 +176,7 @@ repos:
   - { repo: astm,        display: ASTM,          branch: main,  pubid_flavor: astm }
   - { repo: asme,        display: ASME,          branch: main,  pubid_flavor: asme }
   - { repo: aami,        display: AAMI,          branch: main,  pubid_flavor: aami }
-  - { repo: asd-stan,     display: ASD-STAN,      branch: main,  pubid_flavor: asd_stan }
+  - { repo: asd-stan,     display: ASD-STAN,      branch: main,  pubid_flavor: asd-stan }
   - { repo: aia,          display: AIA,           branch: main,  pubid_flavor: aia }
   - { repo: amca,         display: AMCA,          branch: main,  pubid_flavor: amca }
 
