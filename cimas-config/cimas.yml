@@ -681,6 +681,33 @@ repositories:
       .github/workflows/crawler.yml: gh-actions/data/crawler.yml
       .github/workflows/deploy.yml: gh-actions/data/deploy.yml
       .github/workflows/keep-alive.yml: gh-actions/master/keep-alive.yml
+  relaton-data-asd-stan:
+    remote: ssh://git@github.com/relaton/relaton-data-asd-stan
+    branch: main
+    files:
+      .github/workflows/check-index.yml: gh-actions/data/check-index.yml
+      .github/workflows/check_data.yml: gh-actions/data/check_data.yml
+      .github/workflows/crawler.yml: gh-actions/data/crawler.yml
+      .github/workflows/deploy.yml: gh-actions/data/deploy.yml
+      .github/workflows/keep-alive.yml: gh-actions/master/keep-alive.yml
+  relaton-data-aia:
+    remote: ssh://git@github.com/relaton/relaton-data-aia
+    branch: main
+    files:
+      .github/workflows/check-index.yml: gh-actions/data/check-index.yml
+      .github/workflows/check_data.yml: gh-actions/data/check_data.yml
+      .github/workflows/crawler.yml: gh-actions/data/crawler.yml
+      .github/workflows/deploy.yml: gh-actions/data/deploy.yml
+      .github/workflows/keep-alive.yml: gh-actions/master/keep-alive.yml
+  relaton-data-amca:
+    remote: ssh://git@github.com/relaton/relaton-data-amca
+    branch: main
+    files:
+      .github/workflows/check-index.yml: gh-actions/data/check-index.yml
+      .github/workflows/check_data.yml: gh-actions/data/check_data.yml
+      .github/workflows/crawler.yml: gh-actions/data/crawler.yml
+      .github/workflows/deploy.yml: gh-actions/data/deploy.yml
+      .github/workflows/keep-alive.yml: gh-actions/master/keep-alive.yml
   # crawler.yml is the EU-only template, which adds a `full` checkbox.
   # deploy.yml and check-index.yml run `relaton index --pubid-flavor eu` from
   # relaton@main (relaton/relaton#589) and read the data-index/configs.yml `eu` row.
@@ -1033,6 +1060,9 @@ groups:
     - relaton-data-astm
     - relaton-data-asme
     - relaton-data-aami
+    - relaton-data-asd-stan
+    - relaton-data-aia
+    - relaton-data-amca
     # Two data sources that predate the relaton-data-* naming, listed here so a
     # `-g data` wave reaches them. Both were unreachable by every group-scoped
     # wave until 2026-09-04 — rawdata-bipm-metrologia because no group named it,
