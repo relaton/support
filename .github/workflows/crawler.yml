@@ -223,7 +223,7 @@ jobs:
             exit 0
           fi
 
-          # Provenance and tombstones (TODO.sota stream 2). Both live in the
+          # Provenance and tombstones (relaton/relaton ROADMAP.md stream 2). Both live in the
           # repo root, outside data/, so `relaton index` never reads them.
           # provenance.json records the revision the crawl read and when;
           # tombstones.yaml marks documents that disappeared from the source,
@@ -338,7 +338,7 @@ jobs:
 
           echo "skip_commit=false" >> $GITHUB_OUTPUT
 
-      # Per-release manifests (TODO.sota stream 6): for every index zip this
+      # Per-release manifests (relaton/relaton ROADMAP.md stream 6): for every index zip this
       # crawl changed, write an immutable record beside it — content address,
       # size, row count, crawl time and the revision read. The commit is the
       # release, so the manifest and the artifact it describes stay together

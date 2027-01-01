@@ -1,6 +1,6 @@
 name: data health
 
-# The fleet source-health report (TODO.sota stream 2): the age of every
+# The fleet source-health report (relaton/relaton ROADMAP.md stream 2): the age of every
 # relaton-data-* machine index, observed daily rather than discovered when a
 # consumer's lookup goes stale. The report lands in the job summary; the job
 # fails when any published index is older than the tolerance (48 h by default,
