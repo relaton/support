@@ -54,7 +54,7 @@ jobs:
         with:
           # Matches ci-spec.yml, so a stdlib difference cannot pass the specs
           # and fail here.
-          ruby-version: "3.4"
+          ruby-version: "4.1"
           bundler-cache: false
 
       # Exits 1 on a finding, so the run goes red as well as filing the issue.

@@ -44,7 +44,7 @@ on:
       ruby_versions:
         description: >-
           Comma-separated allowlist of Ruby versions to keep from the upstream
-          ruby-matrix.json (e.g. "3.4,4.0"). Empty means "use all of upstream".
+          ruby-matrix.json (e.g. "4.0,4.1"). Empty means "use all of upstream".
         required: false
         type: string
         default: ''
@@ -111,7 +111,7 @@ jobs:
         id: combined_matrix
         run: |
           # GitHub Actions caps a single matrix at 256 jobs. With a sensible
-          # ruby_versions filter (e.g. "3.4,4.0") the full cross-product is
+          # ruby_versions filter (e.g. "4.0,4.1") the full cross-product is
           # gems × rubies × oses; check yours stays under 256.
           ruby_matrix="$(curl -sL https://raw.githubusercontent.com/metanorma/ci/main/.github/workflows/ruby-matrix.json)"
           if [ -d "${{ inputs.gem_directory }}" ]; then
